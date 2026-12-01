@@ -103,7 +103,9 @@ def build(args):
         "Like the official Sine installer, this adds autoconfig files inside "
         "Zen.app. This invalidates Zen's resource seal. It does not re-sign Zen "
         "or disable macOS security checks. App changes run as its owner, not "
-        "root. Zen must be owned by the logged-in user, as with Homebrew."
+        "root. Zen must be owned by the logged-in user, as with Homebrew. "
+        "After a Homebrew upgrade, launch Zen successfully once, then quit it "
+        "before running this package."
       )
     else:
       theme = payload / "theme"
