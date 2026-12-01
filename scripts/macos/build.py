@@ -35,6 +35,9 @@ def export_commit(repository, destination):
     )
   destination.mkdir()
   subprocess.run(["/usr/bin/tar", "-xf", str(archive), "-C", str(destination)], check=True)
+  for path in destination.rglob("*"):
+    if path.is_symlink():
+      raise ValueError(f"Symlinks in archived source are not supported: {path}")
   return commit
 
 
@@ -116,11 +119,9 @@ def build(args):
         shutil.copy2(source / name, theme / name)
       managed_paths = []
       for path in sorted(theme.rglob("*")):
-        if path.is_symlink():
-          raise ValueError(f"Managed theme paths must not be symlinks: {path}")
         if path.is_file():
           managed_paths.append("./" + str(path.relative_to(theme)))
-      (scripts / "theme-excludes").write_text("\n".join(managed_paths) + "\n")
+      (scripts / "theme-files").write_text("\n".join(managed_paths) + "\n")
       scope = (
         "Updates an existing Sine-managed Nebula installation in the logged-in "
         "user's sole default Zen profile. Preserves nebula/config.css, custom "

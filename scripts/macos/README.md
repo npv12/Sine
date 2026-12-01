@@ -27,9 +27,9 @@ python3 scripts/macos/build.py nebula \
 
 The Sine build downloads official bootloader `v0.1.4` archives and verifies their pinned SHA-256 digests. For an offline build, supply `--bootloader-dir /path/to/archives` containing `program.zip` and `profile.zip`.
 
-Commit the payload and packaging source before building. Both are exported with `git archive` from their respective `HEAD` commits; ignored and uncommitted files are not shipped. The running builder must match its archived committed copy. Each package includes source provenance and a payload checksum manifest. A `.pkg.sha256` file is written next to each package. `source.json` records both the payload and installer commits.
+Commit the payload and packaging source before building. Both are exported with `git archive` from their respective `HEAD` commits; ignored and uncommitted files are not shipped. Archived source symlinks are rejected before any input is copied. The running builder must match its archived committed copy. Each package includes source provenance and a payload checksum manifest. A `.pkg.sha256` file is written next to each package. `source.json` records both the payload and installer commits.
 
-Nebula preserves unknown local files using a tar merge that excludes every package-owned file regardless of its old file type. Managed parent directories cannot be symlinks. Custom CSS files can be symlinks; their contents are captured before the old theme moves.
+Nebula preserves unknown local files using BSD tar's no-overwrite extraction, so even legacy filename case differences cannot replace package files. Every managed file is byte-checked before intentional custom CSS is restored. Managed parent directories cannot be symlinks. Custom CSS files can be symlinks; their contents are captured before the old theme moves.
 
 The packaging implementation is shared here so the two installers do not duplicate profile discovery, backup, and permission handling.
 

@@ -47,7 +47,7 @@ validate_profile() {
         fi
         parent="$(dirname "$parent")" || return 1
       done
-    done < "$base/theme-excludes"
+    done < "$base/theme-files"
   fi
   echo "$profile"
 }
@@ -174,14 +174,14 @@ if [[ "$phase" = profile ]]; then
   else
     staged="$backup/new-Nebula"
     ditto "$base/payload/theme" "$staged"
-    /usr/bin/tar -cf - -X "$base/theme-excludes" -C "$theme" . |
-      /usr/bin/tar -xf - -C "$staged"
+    /usr/bin/tar -cf - -C "$theme" . |
+      /usr/bin/tar -xkf - -C "$staged"
     while IFS= read -r relative; do
       relative="${relative#./}"
       [[ -f "$staged/$relative" && ! -L "$staged/$relative" ]] ||
         fail "The local theme merge replaced a package-owned file: $relative"
       cmp "$base/payload/theme/$relative" "$staged/$relative"
-    done < "$base/theme-excludes"
+    done < "$base/theme-files"
     for file in nebula/config.css userChrome.css; do
       if [[ -f "$theme/$file" ]]; then
         cp -L "$theme/$file" "$staged/$file"
