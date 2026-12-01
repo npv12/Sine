@@ -60,7 +60,7 @@ function run(args) {
   const end = "// npv12 " + kind + " preferences end";
   const previous = exists(userFile) ? read(userFile) : "";
   const cleaned = previous.replace(new RegExp(
-    "\\n?" + start + "[\\s\\S]*?" + end + "\\n?", "g",
+    "^" + start + "\\r?\\n[\\s\\S]*?" + end + "(?:\\r?\\n|$)", "gm",
   ), "");
   const preference = kind === "sine"
     ? 'user_pref("sine.engine.auto-update", false);'
@@ -87,6 +87,7 @@ function run(args) {
     mods.Nebula.commit = JSON.parse(read(payload + "/source.json")).commit;
     write(modsFile, JSON.stringify(mods));
   }
-  write(userFile, cleaned + "\n" + start + "\n" + preference + "\n" + end + "\n");
+  const separator = cleaned && !cleaned.endsWith("\n") ? "\n" : "";
+  write(userFile, cleaned + separator + start + "\n" + preference + "\n" + end + "\n");
   return profile;
 }
