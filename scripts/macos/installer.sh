@@ -17,19 +17,38 @@ fail() {
 }
 
 validate_profile() {
-  local profile device path
-  profile="$(/usr/bin/osascript -l JavaScript "$base/configure.jxa" validate "$kind" "$HOME")"
-  device="$(stat -L -f %d "$HOME/Library/Application Support")"
+  local profile device path actual_device relative parent
+  profile="$(/usr/bin/osascript -l JavaScript "$base/configure.jxa" validate "$kind" "$HOME")" || return 1
+  [[ -n "$profile" ]] || fail "Cannot resolve a nonempty Zen profile path"
+  device="$(stat -L -f %d "$HOME/Library/Application Support")" || return 1
   for path in "$profile" "$profile/chrome" "$profile/chrome/JS" \
     "$profile/chrome/utils" "$profile/chrome/sine-mods" \
     "$profile/chrome/sine-mods/Nebula" \
     "$HOME/Library/Application Support/ZenForkBackups" \
     "$HOME/Library/Caches/zen/Profiles/$(basename "$profile")/startupCache" \
     "$profile/startupCache"; do
-    if [[ -e "$path" && "$(stat -L -f %d "$path")" != "$device" ]]; then
-      fail "Profile, component directories, backups, and caches must be on the same filesystem"
+    if [[ -e "$path" ]]; then
+      actual_device="$(stat -L -f %d "$path")" || return 1
+      if [[ "$actual_device" != "$device" ]]; then
+        fail "Profile, component directories, backups, and caches must be on the same filesystem"
+      fi
     fi
   done
+  if [[ "$kind" = nebula ]]; then
+    for path in "$profile/chrome" "$profile/chrome/sine-mods" "$profile/chrome/sine-mods/Nebula"; do
+      [[ ! -L "$path" ]] || fail "Managed Nebula parent directories must not be symlinks"
+    done
+    while IFS= read -r relative; do
+      parent="$(dirname "${relative#./}")" || return 1
+      while [[ "$parent" != . ]]; do
+        path="$profile/chrome/sine-mods/Nebula/$parent"
+        if [[ -L "$path" || ( -e "$path" && ! -d "$path" ) ]]; then
+          fail "Managed Nebula parent paths must be directories, not symlinks or files"
+        fi
+        parent="$(dirname "$parent")" || return 1
+      done
+    done < "$base/theme-excludes"
+  fi
   echo "$profile"
 }
 
@@ -155,7 +174,8 @@ if [[ "$phase" = profile ]]; then
   else
     staged="$backup/new-Nebula"
     ditto "$base/payload/theme" "$staged"
-    /usr/bin/rsync -a --ignore-existing "$theme/" "$staged/"
+    /usr/bin/tar -cf - -X "$base/theme-excludes" -C "$theme" . |
+      /usr/bin/tar -xf - -C "$staged"
     for file in nebula/config.css userChrome.css; do
       if [[ -f "$theme/$file" ]]; then
         cp -L "$theme/$file" "$staged/$file"

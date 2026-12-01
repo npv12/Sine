@@ -51,6 +51,8 @@ def build(args):
     installer_source = work / "installer-source"
     installer_commit = export_commit(installer_repository, installer_source)
     scripts_source = installer_source / "scripts" / "macos"
+    if Path(__file__).read_bytes() != (scripts_source / "build.py").read_bytes():
+      raise ValueError("Commit the running builder before producing a package")
     scripts = work / "scripts"
     scripts.mkdir()
     payload = scripts / "payload"
@@ -110,6 +112,13 @@ def build(args):
         shutil.copytree(source / name, theme / name)
       for name in ("theme.json", "preferences.json", "userChrome.css", "userContent.css"):
         shutil.copy2(source / name, theme / name)
+      managed_paths = []
+      for path in sorted(theme.rglob("*")):
+        if path.is_symlink():
+          raise ValueError(f"Managed theme paths must not be symlinks: {path}")
+        if path.is_file():
+          managed_paths.append("./" + str(path.relative_to(theme)))
+      (scripts / "theme-excludes").write_text("\n".join(managed_paths) + "\n")
       scope = (
         "Updates an existing Sine-managed Nebula installation in the logged-in "
         "user's sole default Zen profile. Preserves nebula/config.css, custom "
