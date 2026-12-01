@@ -1,5 +1,7 @@
 # macOS packages
 
+Download both installers and their checksums from the [macOS installers 2026.12.1 release](https://github.com/npv12/Sine/releases/tag/macos-2026.12.1).
+
 Two offline packages support Apple Silicon and Intel Macs:
 
 - **Sine Reinstall:** restores the two bootloader files inside `/Applications/Zen.app`, replaces the profile's Sine engine and bootloader, and preserves installed mods. Run it again after Homebrew replaces Zen.

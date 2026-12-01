@@ -34,7 +34,7 @@ provide a clean, intuitive, and sturdy system that makes getting new mods and th
 
 ### Personal fork: macOS packages
 
-This fork includes native `.pkg` builders for **Sine Reinstall** and **Nebula Update**. Sine Reinstall repairs the app bootloader after Homebrew replaces Zen while preserving installed mods. See [package build, requirements, and recovery instructions](scripts/macos/README.md). The upstream installers below do not install this fork's patches.
+Download the native [macOS installers](https://github.com/npv12/Sine/releases/tag/macos-2026.12.1): **Sine Reinstall** and **Nebula Update**. Sine Reinstall repairs the app bootloader after Homebrew replaces Zen while preserving installed mods. See [package build, requirements, and recovery instructions](scripts/macos/README.md). The upstream installers below do not install this fork's patches.
 
 > [!NOTE]
 > A manual installation guide is available in the [documentation page for installation](https://github.com/sineorg/docs/tree/main/src/installation.md).
