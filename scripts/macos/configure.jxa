@@ -1,0 +1,92 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+ObjC.import("Foundation");
+
+function read(path) {
+  const text = $.NSString.stringWithContentsOfFileEncodingError(
+    path,
+    $.NSUTF8StringEncoding,
+    null,
+  );
+  if (!text) throw new Error("Cannot read " + path);
+  return ObjC.unwrap(text);
+}
+
+function exists(path) {
+  return $.NSFileManager.defaultManager.fileExistsAtPath(path);
+}
+
+function write(path, text) {
+  if (!$.NSString.stringWithString(text).writeToFileAtomicallyEncodingError(
+    path, true, $.NSUTF8StringEncoding, null,
+  )) throw new Error("Cannot write " + path);
+}
+
+function run(args) {
+  const action = args[0];
+  const kind = args[1];
+  const home = args[2];
+  const root = home + "/Library/Application Support/zen";
+  const defaults = read(root + "/installs.ini").split(/\r?\n/).filter(function(line) {
+    return /^Default=/.test(line);
+  }).map(function(line) {
+    const path = line.slice("Default=".length);
+    return ObjC.unwrap($.NSString.stringWithString(
+      path[0] === "/" ? path : root + "/" + path,
+    ).stringByStandardizingPath.stringByResolvingSymlinksInPath);
+  }).filter(function(path, index, paths) {
+    return paths.indexOf(path) === index;
+  });
+  if (defaults.length !== 1) {
+    throw new Error("Expected one default Zen profile in installs.ini; found " + defaults.length);
+  }
+  const profile = defaults[0];
+  if (!exists(profile + "/prefs.js")) throw new Error("Zen profile is not initialized");
+  const chrome = profile + "/chrome";
+  if (kind === "nebula") {
+    const mods = JSON.parse(read(chrome + "/sine-mods/mods.json"));
+    if (!mods.Nebula || !exists(chrome + "/sine-mods/Nebula/nebula/chrome.css")) {
+      throw new Error("Install Nebula through Sine before using this update package");
+    }
+  }
+  if (action === "validate") return profile;
+  if (action !== "configure") throw new Error("Unknown action " + action);
+  const backup = args[3];
+  const payload = args[4];
+  const userFile = profile + "/user.js";
+  const start = "// npv12 " + kind + " preferences begin";
+  const end = "// npv12 " + kind + " preferences end";
+  const previous = exists(userFile) ? read(userFile) : "";
+  const cleaned = previous.replace(new RegExp(
+    "\\n?" + start + "[\\s\\S]*?" + end + "\\n?", "g",
+  ), "");
+  const preference = kind === "sine"
+    ? 'user_pref("sine.engine.auto-update", false);'
+    : 'user_pref("browser.tabs.allow_transparent_browser", false);';
+  if (kind === "nebula") {
+    const theme = chrome + "/sine-mods/Nebula";
+    const customContent = backup + "/userContent.css";
+    if (exists(customContent)) {
+      write(theme + "/userContent.css", read(customContent).replace(
+        /@import\s+(?:url\(\s*)?["']nebula\/content\.css["']\s*\)?\s*;/g,
+        "",
+      ));
+    }
+    const modsFile = chrome + "/sine-mods/mods.json";
+    const mods = JSON.parse(read(modsFile));
+    const enabled = mods.Nebula.enabled;
+    const metadata = JSON.parse(read(payload + "/theme/theme.json"));
+    Object.keys(metadata).forEach(function(key) {
+      mods.Nebula[key] = metadata[key];
+    });
+    mods.Nebula.origin = "store";
+    mods.Nebula["no-updates"] = true;
+    mods.Nebula.enabled = enabled;
+    mods.Nebula.commit = JSON.parse(read(payload + "/source.json")).commit;
+    write(modsFile, JSON.stringify(mods));
+  }
+  write(userFile, cleaned + "\n" + start + "\n" + preference + "\n" + end + "\n");
+  return profile;
+}

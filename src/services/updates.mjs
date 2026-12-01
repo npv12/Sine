@@ -209,11 +209,7 @@ export default {
    */
   async fetch() {
     return await ucAPI
-      .fetch(
-        "https://raw.githubusercontent.com/CosmoCreeper/Sine/" +
-          (Services.prefs.getBoolPref("sine.is-cosine", false) ? "cosine" : "main") +
-          "/engine.json"
-      )
+      .fetch("https://raw.githubusercontent.com/npv12/Sine/main/engine.json")
       .catch((err) => console.warn(err));
   },
 
