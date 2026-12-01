@@ -81,20 +81,23 @@ export const parseMD = (element, markdown, relativeURL) => {
  */
 export const appendXUL = (parentElement, xulString, insertBefore = null, XUL = false) => {
   let element;
+  let result;
   if (XUL) {
     element = (typeof XUL === "function" ? XUL : window.MozXULElement).parseXULToFragment(
       xulString
     );
+    element = parentElement.ownerDocument.importNode(element, true);
+    result = element.firstElementChild || element.firstChild;
   } else {
     element = new DOMParser().parseFromString(xulString, "text/html");
     if (element.body.children.length) {
-      element = element.body.firstChild;
+      element = element.body.firstElementChild;
     } else {
-      element = element.head.firstChild;
+      element = element.head.firstElementChild || element.head.firstChild;
     }
+    element = parentElement.ownerDocument.importNode(element, true);
+    result = element;
   }
-
-  element = parentElement.ownerDocument.importNode(element, true);
 
   if (insertBefore) {
     parentElement.insertBefore(element, insertBefore);
@@ -102,7 +105,7 @@ export const appendXUL = (parentElement, xulString, insertBefore = null, XUL = f
     parentElement.append(element);
   }
 
-  return element;
+  return result;
 };
 
 /**
